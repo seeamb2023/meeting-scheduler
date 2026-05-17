@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VY Room Scheduler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- ══════════════ LOGIN ══════════════ -->
+<div id="login-screen" class="login-screen">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="login-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+      </div>
+      <div>
+        <div class="login-title">VY Scheduler</div>
+        <div class="login-sub">Building · Room Booking</div>
+      </div>
+    </div>
+
+    <!-- LOGIN / REGISTER TOGGLE -->
+    <div class="auth-toggle">
+      <button class="auth-tab active" id="tab-login" onclick="showAuthTab('login')">Sign In</button>
+      <button class="auth-tab" id="tab-register" onclick="showAuthTab('register')">Register</button>
+    </div>
+
+    <!-- LOGIN FORM -->
+    <div id="login-form-wrap" class="login-form">
+      <div class="form-field">
+        <label>User ID</label>
+        <input type="text" id="login-id" placeholder="e.g. EMD042 or ADMIN" autocomplete="off"/>
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="login-pass" placeholder="Enter password"/>
+          <button class="pass-eye" onclick="togglePass('login-pass')" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="login-error" class="login-error"></div>
+      <button class="btn-primary full" onclick="doLogin()">Sign in →</button>
+      <p class="login-hint-small">New employee? Use the <strong>Register</strong> tab to create your account.</p>
+    </div>
+
+    <!-- REGISTER FORM -->
+    <div id="register-form-wrap" class="login-form" style="display:none;">
+      <div class="form-field">
+        <label>Employee ID</label>
+        <input type="text" id="reg-id" placeholder="e.g. EMD123" autocomplete="off"/>
+        <div class="field-hint">Must start with <strong>EMD</strong></div>
+      </div>
+      <div class="form-field">
+        <label>Full Name</label>
+        <input type="text" id="reg-name" placeholder="e.g. Rahul Sharma" autocomplete="off"/>
+      </div>
+      <div class="form-field">
+        <label>Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="reg-pass" placeholder="Choose a password (min. 6 chars)"/>
+          <button class="pass-eye" onclick="togglePass('reg-pass')" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Confirm Password</label>
+        <div class="pass-wrap">
+          <input type="password" id="reg-pass2" placeholder="Re-enter password"/>
+          <button class="pass-eye" onclick="togglePass('reg-pass2')" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+      </div>
+      <div id="reg-error" class="login-error"></div>
+      <div id="reg-success" class="reg-success" style="display:none;"></div>
+      <button class="btn-primary full" onclick="doRegister()">Create Account →</button>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════ MAIN APP ══════════════ -->
+<div id="main-app" style="display:none;">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-left">
+      <div class="nav-icon">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+          <rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>
+        </svg>
+      </div>
+      <span class="nav-title">VY Scheduler</span>
+    </div>
+    <div class="nav-right">
+      <span id="session-badge" class="chip"></span>
+      <span id="session-name" class="nav-user"></span>
+      <button class="btn-ghost" onclick="doLogout()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- ADMIN TABS -->
+  <div id="admin-tabs" class="tabs-bar" style="display:none;">
+    <button class="tab active" id="tab-main" onclick="switchTab('main')">Floor &amp; Bookings</button>
+    <button class="tab" id="tab-admin" onclick="switchTab('admin')">Admin Panel</button>
+  </div>
+
+  <!-- ── MAIN VIEW ── -->
+  <div id="view-main" class="page-wrap">
+
+    <!-- STEP 1: CALENDAR + TIME -->
+    <section class="step-card" id="step-calendar">
+      <div class="step-header">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Pick a date &amp; time</div>
+          <div class="step-sub">Choose when you need the room</div>
+        </div>
+      </div>
+
+      <div class="cal-time-row">
+        <div class="cal-wrap">
+          <div class="cal-nav">
+            <button class="cal-arrow" onclick="prevMonth()">&#8249;</button>
+            <span id="cal-month-label" class="cal-month-label"></span>
+            <button class="cal-arrow" onclick="nextMonth()">&#8250;</button>
+          </div>
+          <div class="cal-grid" id="cal-grid"></div>
+        </div>
+        <div class="time-panel">
+          <div class="time-label">Start time</div>
+          <div class="time-slots" id="time-slots"></div>
+          <div class="selected-summary" id="date-time-summary">No date selected</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 2: FLOOR MAP -->
+    <section class="step-card" id="step-map">
+      <div class="step-header">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Select a room</div>
+          <div class="step-sub" id="map-sub">Select a date first to see availability</div>
+        </div>
+        <div id="behalf-row" style="display:none; margin-left:auto;">
+          <div class="behalf-wrap">
+            <label class="behalf-label">Book for user</label>
+            <select id="behalf-user" class="filter-select behalf-input" style="min-width:140px;">
+              <option value="">— Self —</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="map-legend">
+        <span class="leg-item"><span class="leg-dot dot-avail"></span>Available</span>
+        <span class="leg-item"><span class="leg-dot dot-booked"></span>You booked</span>
+        <span class="leg-item"><span class="leg-dot dot-occup"></span>Occupied</span>
+        <span class="leg-item"><span class="leg-dot dot-pd-occupied"></span>PD In Office</span>
+        <span class="leg-item"><span class="leg-dot dot-other"></span>Not bookable</span>
+      </div>
+
+      <!-- FLOOR TABS -->
+      <div class="floor-tabs">
+        <button class="floor-tab active" id="ftab-0" onclick="switchFloor(0)">Floor 0</button>
+        <button class="floor-tab" id="ftab-6" onclick="switchFloor(6)">Floor 6</button>
+      </div>
+
+      <!-- ─── FLOOR 0 MAP ─── -->
+      <div class="map-wrap" id="floor-map-0">
+        <svg id="floor-svg-0" viewBox="0 0 680 260" xmlns="http://www.w3.org/2000/svg">
+          <!-- Building outline -->
+          <rect x="10" y="10" width="660" height="240" rx="12" class="building-bg"/>
+          <!-- Corridor -->
+          <rect x="10" y="112" width="660" height="38" class="corridor"/>
+          <text x="340" y="133" class="corridor-label">CORRIDOR — FLOOR 0</text>
+
+          <!-- ── ROOM 001 — Conference Room (top row) ── -->
+          <g class="room-group bookable" data-room="VY001" data-room-num="001" data-type="conference" data-cap="20" data-floor="0">
+            <rect x="30" y="28" width="140" height="76" rx="8" class="room-rect"/>
+            <text x="100" y="58" class="room-name">001</text>
+            <text x="100" y="74" class="room-cap">Conference Room</text>
+            <text x="100" y="90" class="room-subcap">cap. 20</text>
+          </g>
+
+          <!-- ── ROOM 002 — Classroom (top row) ── -->
+          <g class="room-group bookable" data-room="VY002" data-room-num="002" data-type="classroom" data-cap="60" data-floor="0">
+            <rect x="190" y="28" width="140" height="76" rx="8" class="room-rect"/>
+            <text x="260" y="58" class="room-name">002</text>
+            <text x="260" y="74" class="room-cap">Classroom</text>
+            <text x="260" y="90" class="room-subcap">cap. 60</text>
+          </g>
+
+          <!-- ── ROOM 026 — PD Office (admin only, top row) ── -->
+          <g class="room-group bookable admin-only-room" data-room="VY026" data-room-num="026" data-type="pdoffice" data-cap="6" data-floor="0">
+            <rect x="350" y="28" width="140" height="76" rx="8" class="room-rect"/>
+            <text x="420" y="55" class="room-name">026</text>
+            <text x="420" y="71" class="room-cap">PD Office</text>
+            <text x="420" y="85" class="room-subcap" id="pd-status-text">PD Available</text>
+            <circle cx="503" cy="38" r="7" id="pd-indicator-dot" class="pd-dot-available"/>
+          </g>
+
+        </svg>
+      </div>
+
+      <!-- ─── FLOOR 6 MAP ─── -->
+      <div class="map-wrap" id="floor-map-6" style="display:none;">
+        <svg id="floor-svg-6" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg">
+          <!-- Building outline -->
+          <rect x="8" y="8" width="744" height="324" rx="12" class="building-bg"/>
+          <!-- Corridor -->
+          <rect x="8" y="152" width="744" height="36" class="corridor"/>
+          <text x="380" y="174" class="corridor-label">CORRIDOR — FLOOR 6</text>
+
+          <!-- ══ TOP ROW (y=20, height=124) — 6 rooms ══ -->
+          <!-- ROOM 602 -->
+          <g class="room-group bookable" data-room="VY602" data-room-num="602" data-type="conference" data-cap="20" data-floor="6">
+            <rect x="18" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="75" y="68" class="room-name">602</text>
+            <text x="75" y="86" class="room-cap">Conf. Room</text>
+            <text x="75" y="102" class="room-subcap">cap. 20</text>
+          </g>
+          <!-- ROOM 610 -->
+          <g class="room-group bookable" data-room="VY610" data-room-num="610" data-type="conference" data-cap="20" data-floor="6">
+            <rect x="140" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="197" y="68" class="room-name">610</text>
+            <text x="197" y="86" class="room-cap">Conf. Room</text>
+            <text x="197" y="102" class="room-subcap">cap. 20</text>
+          </g>
+          <!-- ROOM 613 -->
+          <g class="room-group bookable" data-room="VY613" data-room-num="613" data-type="conference" data-cap="20" data-floor="6">
+            <rect x="262" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="319" y="68" class="room-name">613</text>
+            <text x="319" y="86" class="room-cap">Conf. Room</text>
+            <text x="319" y="102" class="room-subcap">cap. 20</text>
+          </g>
+          <!-- ROOM 603-1 -->
+          <g class="room-group bookable" data-room="VY603-1" data-room-num="603-1" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="384" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="441" y="68" class="room-name" style="font-size:13px;">603-1</text>
+            <text x="441" y="86" class="room-cap">Conf. Room</text>
+            <text x="441" y="102" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-2 -->
+          <g class="room-group bookable" data-room="VY603-2" data-room-num="603-2" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="506" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="563" y="68" class="room-name" style="font-size:13px;">603-2</text>
+            <text x="563" y="86" class="room-cap">Conf. Room</text>
+            <text x="563" y="102" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-3 -->
+          <g class="room-group bookable" data-room="VY603-3" data-room-num="603-3" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="628" y="20" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="685" y="68" class="room-name" style="font-size:13px;">603-3</text>
+            <text x="685" y="86" class="room-cap">Conf. Room</text>
+            <text x="685" y="102" class="room-subcap">cap. 8</text>
+          </g>
+
+          <!-- ══ BOTTOM ROW (y=196, height=124) — 6 rooms ══ -->
+          <!-- ROOM 603-9 -->
+          <g class="room-group bookable" data-room="VY603-9" data-room-num="603-9" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="18" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="75" y="244" class="room-name" style="font-size:13px;">603-9</text>
+            <text x="75" y="262" class="room-cap">Conf. Room</text>
+            <text x="75" y="278" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-14 -->
+          <g class="room-group bookable" data-room="VY603-14" data-room-num="603-14" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="140" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="197" y="244" class="room-name" style="font-size:12px;">603-14</text>
+            <text x="197" y="262" class="room-cap">Conf. Room</text>
+            <text x="197" y="278" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-15 -->
+          <g class="room-group bookable" data-room="VY603-15" data-room-num="603-15" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="262" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="319" y="244" class="room-name" style="font-size:12px;">603-15</text>
+            <text x="319" y="262" class="room-cap">Conf. Room</text>
+            <text x="319" y="278" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-16 -->
+          <g class="room-group bookable" data-room="VY603-16" data-room-num="603-16" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="384" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="441" y="244" class="room-name" style="font-size:12px;">603-16</text>
+            <text x="441" y="262" class="room-cap">Conf. Room</text>
+            <text x="441" y="278" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-17 -->
+          <g class="room-group bookable" data-room="VY603-17" data-room-num="603-17" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="506" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="563" y="244" class="room-name" style="font-size:12px;">603-17</text>
+            <text x="563" y="262" class="room-cap">Conf. Room</text>
+            <text x="563" y="278" class="room-subcap">cap. 8</text>
+          </g>
+          <!-- ROOM 603-18 -->
+          <g class="room-group bookable" data-room="VY603-18" data-room-num="603-18" data-type="conference" data-cap="8" data-floor="6">
+            <rect x="628" y="196" width="114" height="124" rx="7" class="room-rect"/>
+            <text x="685" y="244" class="room-name" style="font-size:12px;">603-18</text>
+            <text x="685" y="262" class="room-cap">Conf. Room</text>
+            <text x="685" y="278" class="room-subcap">cap. 8</text>
+          </g>
+
+        </svg>
+      </div>
+    </section>
+
+    <!-- BOOKING HISTORY -->
+    <section class="step-card" id="step-history">
+      <div class="step-header">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">Booking history</div>
+          <div class="step-sub">Your upcoming and past reservations</div>
+        </div>
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <div id="admin-filter-wrap" style="display:none;">
+            <input type="text" id="admin-filter" placeholder="Filter by user…" class="filter-input" oninput="renderHistory()"/>
+          </div>
+          <select id="status-filter" class="filter-select" onchange="renderHistory()">
+            <option value="ALL">All statuses</option>
+            <option value="BOOKED">Booked</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>User</th><th>Room</th><th>Date</th><th>Time</th><th>Title</th><th>Status</th><th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- ── ADMIN VIEW ── -->
+  <div id="view-admin" style="display:none;" class="page-wrap">
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total bookings</div>
+        <div class="stat-value" id="stat-total">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active today</div>
+        <div class="stat-value" id="stat-today">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Cancelled</div>
+        <div class="stat-value" id="stat-cancelled">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Unique users</div>
+        <div class="stat-value" id="stat-users">0</div>
+      </div>
+    </div>
+    <div class="live-bar">
+      <span class="live-dot"></span>
+      <span class="live-text">Live — auto-refreshes every 5 s</span>
+      <span id="last-updated" class="live-ts"></span>
+    </div>
+
+    <!-- PD OFFICE STATUS CONTROL (admin only) -->
+    <div class="step-card pd-admin-card">
+      <div class="step-header">
+        <div class="step-title">PD Office 026 — Occupancy Control</div>
+      </div>
+      <div class="pd-control-row">
+        <div class="pd-status-display" id="pd-status-display">
+          <span class="pd-status-label">Current Status:</span>
+          <span id="pd-status-chip" class="pd-chip pd-chip-available">PD Available</span>
+        </div>
+        <div class="pd-btn-group">
+          <button class="btn-pd-available" onclick="setPDStatus('available')">✓ Mark PD Available</button>
+          <button class="btn-pd-occupied" onclick="setPDStatus('occupied')">● Mark PD In Office</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="step-card">
+      <div class="step-header">
+        <div class="step-title">All bookings</div>
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <input type="text" id="admin-search" placeholder="Search…" class="filter-input" oninput="renderAdminTable()"/>
+          <select id="admin-status-filter" class="filter-select" onchange="renderAdminTable()">
+            <option value="ALL">All</option>
+            <option value="BOOKED">Booked</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>User</th><th>Room</th><th>Date</th><th>Time</th><th>Title</th><th>Status</th><th>Action</th></tr>
+          </thead>
+          <tbody id="admin-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end main-app -->
+
+<!-- ══════════════ BOOKING MODAL ══════════════ -->
+<div id="modal-overlay" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="booking-modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+
+    <div class="modal-room-header">
+      <div class="modal-room-badge" id="modal-room-type-badge"></div>
+      <div class="modal-room-id" id="modal-room-id"></div>
+    </div>
+
+    <div class="modal-meta" id="modal-meta"></div>
+
+    <!-- Room's existing bookings -->
+    <div id="modal-room-bookings" class="modal-room-bookings" style="display:none;">
+      <div class="modal-section-title">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        All bookings for this room
+      </div>
+      <div id="modal-bookings-list" class="modal-bookings-list"></div>
+    </div>
+    <div id="modal-occupied-info" class="modal-occupied-info" style="display:none;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <div style="flex:1;">
+        <span id="modal-occupied-text"></span>
+        <div id="modal-cancel-section" style="display:none;margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- Booking form -->
+    <div id="modal-form" class="modal-form">
+      <div class="form-field">
+        <label>Meeting type</label>
+        <select id="modal-title" class="filter-select" style="width:100%;padding:10px 12px;font-size:14px;">
+          <option value="">— Select a meeting type —</option>
+          <option value="Sprint Planning">Sprint Planning</option>
+          <option value="Team Standup">Team Standup</option>
+          <option value="Client Meeting">Client Meeting</option>
+          <option value="Training Session">Training Session</option>
+          <option value="Interview">Interview</option>
+          <option value="Project Review">Project Review</option>
+          <option value="Workshop">Workshop</option>
+          <option value="1:1 Meeting">1:1 Meeting</option>
+          <option value="All Hands">All Hands</option>
+          <option value="Strategy Session">Strategy Session</option>
+          <option value="Demo / Presentation">Demo / Presentation</option>
+          <option value="Brainstorming">Brainstorming</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div class="form-field">
+        <label>Duration — <span id="dur-display" class="dur-val">1 hr 0 min</span></label>
+        <div class="slider-wrap">
+          <span class="slider-edge">15 min</span>
+          <input type="range" id="dur-slider" min="1" max="32" value="4" step="1" class="dur-slider" oninput="updateDuration()"/>
+          <span class="slider-edge">8 hrs</span>
+        </div>
+        <div class="dur-timeline" id="dur-timeline"></div>
+      </div>
+
+      <div class="modal-time-summary" id="modal-time-summary"></div>
+
+      <button class="btn-primary full" id="modal-book-btn" onclick="submitBooking()">Confirm booking</button>
+      <div id="modal-msg" class="modal-msg" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ RESCHEDULE MODAL ══════════════ -->
+<div id="reschedule-overlay" class="modal-overlay" onclick="closeRescheduleModal(event)">
+  <div class="modal" id="reschedule-modal">
+    <button class="modal-close" onclick="closeRescheduleModal()">×</button>
+    <div class="modal-room-header">
+      <div class="modal-room-badge badge-conference" id="rs-room-badge">Conference Room</div>
+      <div class="modal-room-id" id="rs-room-id"></div>
+    </div>
+    <div class="rs-current-info" id="rs-current-info"></div>
+
+    <div class="rs-body">
+      <!-- New Room -->
+      <div class="form-field">
+        <label>Room</label>
+        <select id="rs-room" class="filter-select" style="width:100%;padding:10px 12px;font-size:14px;"></select>
+      </div>
+
+      <!-- New Date -->
+      <div class="form-field">
+        <label>New date</label>
+        <div class="rs-cal-wrap">
+          <div class="cal-nav">
+            <button class="cal-arrow" onclick="rsPrevMonth()">&#8249;</button>
+            <span id="rs-cal-month-label" class="cal-month-label"></span>
+            <button class="cal-arrow" onclick="rsNextMonth()">&#8250;</button>
+          </div>
+          <div class="cal-grid" id="rs-cal-grid"></div>
+        </div>
+      </div>
+
+      <!-- New Start Time -->
+      <div class="form-field">
+        <label>New start time</label>
+        <div class="time-slots" id="rs-time-slots" style="flex-wrap:wrap;gap:6px;"></div>
+      </div>
+
+      <!-- New Duration -->
+      <div class="form-field">
+        <label>Duration — <span id="rs-dur-display" class="dur-val">1 hr</span></label>
+        <div class="slider-wrap">
+          <span class="slider-edge">15 min</span>
+          <input type="range" id="rs-dur-slider" min="1" max="32" value="4" step="1" class="dur-slider" oninput="rsUpdateDuration()"/>
+          <span class="slider-edge">8 hrs</span>
+        </div>
+        <div class="dur-timeline" id="rs-dur-timeline"><div class="dur-fill"></div><div class="dur-end-label"></div></div>
+      </div>
+
+      <div class="modal-time-summary" id="rs-time-summary"></div>
+
+      <div style="display:flex;gap:10px;margin-top:4px;">
+        <button class="btn-ghost" style="flex:1;" onclick="closeRescheduleModal()">Discard</button>
+        <button class="btn-primary" style="flex:2;" id="rs-confirm-btn" onclick="submitReschedule()">Confirm reschedule</button>
+      </div>
+      <div id="rs-msg" class="modal-msg" style="display:none;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ CANCEL CONFIRM MODAL ══════════════ -->
+<div id="cancel-overlay" class="modal-overlay" onclick="closeCancelModal(event)">
+  <div class="modal cancel-confirm-modal" id="cancel-modal">
+    <button class="modal-close" onclick="closeCancelModal()">×</button>
+    <div class="cancel-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+    </div>
+    <div class="cancel-confirm-title">Cancel booking?</div>
+    <div class="cancel-confirm-detail" id="cancel-confirm-detail"></div>
+    <div style="display:flex;gap:10px;margin-top:20px;">
+      <button class="btn-ghost" style="flex:1;" onclick="closeCancelModal()">Keep it</button>
+      <button class="btn-danger" style="flex:1;" id="cancel-confirm-btn" onclick="confirmCancelBooking()">Yes, cancel</button>
+    </div>
+    <div id="cancel-msg" class="modal-msg" style="display:none;margin-top:10px;"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

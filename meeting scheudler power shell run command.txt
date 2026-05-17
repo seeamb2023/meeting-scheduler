@@ -1,0 +1,6 @@
+cd "C:\Users\Admin\OneDrive\Desktop\MERN stack\java miniproject"
+$src = Get-ChildItem -Path src\main\java -Recurse -Filter *.java | Select-Object -ExpandProperty FullName
+javac -d out $src
+java -cp out com.meetingscheduler.Main
+
+meeting scheduler powershell run command
